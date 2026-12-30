@@ -1,15 +1,18 @@
 # Results
 
-## Data trimming
+## Data trimming 
 
-The data set for accuracy included 35 participants, contained a total of 6720 data points (192 trials x 35 participants), and maintained all correct and incorrect trials. 
-Due to an error, three stimulus items were duplicated in the data (two non-cognates and one double cognate) and were subsequently omitted from further analysis, resulting in a total of 6510 data points (186 per participant).
-For response time, the analyzed data frame contained 2180 data points after removing pseudoword trials (n = `r ps_removed`), incorrect trials (n = `r incorrect`), trials that were too fast (n = `r too_fast`) or too slow (n = `r too_slow`). 
+The data set for accuracy included 31 participants, contained a total of 5952 data points (192 trials x 31 participants), and maintained all correct and incorrect trials. 
+Due to an error, three stimulus items were duplicated in the data (two non-cognates and one double cognate) and were subsequently omitted from further analysis, resulting in a total of 5766 data points (186 per participant).
+For response time, the analyzed data frame contained 1850 data points after removing pseudoword trials (n = `r ps_removed`), incorrect trials (n = `r incorrect`), trials that were too fast (n = `r too_fast`) or too slow (n = `r too_slow`). 
 Some trials fit multiple criteria for removal.
-A trial was considered too fast or too slow when the response time was below 500 ms or above 2 seconds.
+A trial was considered too fast or too slow when the response time was below 500 ms or above 2 seconds. 
 
 ## Accuracy
 
+<!--- update models here + dicuss interactions --->
+
+<!--- add the sds using the interaction terms from the model --->
 
 ```{r accuracy, fig.cap="Percentage of correct responses by word type"}
 knitr::include_graphics(here("docs", "plots", "overall_acc.png"))
@@ -19,24 +22,25 @@ Overall, there was evidence of a cumulative effect of cognate facilitation in ac
 Figure \@ref(fig:accuracy) shows the overall accuracy within the entire data set (`r nrow(p_data)` trials) excluding pseudowords (in which `r round2(totals_n$pct_correct[2]*100)`% of trials were correct)
 Participants were most accurate for triple cognates (`r round2(totals_n$pct_correct[3]*100)`%), followed by double cognates (`r round2(totals_n$pct_correct[4]*100)`%) and least accurate for non-cognates (`r round2(totals_n$pct_correct[1]*100)`%).
 
-Most individual participants were generally more accurate on cognate trials, but there were a few exceptions.
+Most individual participants were generally more accurate on cognate trials.
 Figure \@ref(fig:accuracyind) shows histograms of individuals' percentage of correct trials in each word type. 
 Individual accuracy in non-cognates ranged from `r round2(range(neat_ind_data$non_cognate)[1])` % of correct trials to `r round2(range(neat_ind_data$non_cognate)[2])`% (median `r round2(median(neat_ind_data$non_cognate))`%).
 As in the data set as a whole, median individual accuracy was the highest for triple cognates: `r round2(median(neat_ind_data$three_way_cognate))`% (range `r round2(range(neat_ind_data$three_way_cognate)[1])`% - `r round2(range(neat_ind_data$three_way_cognate)[2])`%), followed by double cognates (median percentage correct = `r round2(median(neat_ind_data$two_way_cognate))`%; range = `r round2(range(neat_ind_data$two_way_cognate)[1])`% - `r round2(range(neat_ind_data$two_way_cognate)[2])`).
-Taken together, these descriptive results suggest that, while most participants benefit from cognates in accuracy, a minority also experience steep drops in accuracy.
-Indeed, two participants showed the opposite of the expected pattern and were most accurate for non-cognates (60.4% and 68.7%) and much less accurate for double (25% and 16.7%) and triple cognates (20.8% and 8.3%).
+
 
 ```{r accuracyind, fig.cap="Histograms of individual accuracy percentages by word type"}
 knitr::include_graphics(here("docs", "plots", "ind_acc.png"))
 ```
 
-The relative accuracy advantage for cognates was greater at lower levels of L3 proficiency, as measured by the adapted LexTALE.
-Figure \@ref(fig:accuracyindpro) shows the change in accuracy for non-cognates relative to both double and triple cognates. 
-A positive value indicates an accuracy advantage for the corresponding cognate type relative to non-cognates, with the magnitude of the advantage represented on the y-axis.
-For example, a value of 40 on the y-axis means that a specific participant was 40% more accurate on a cognate condition than non-cognates.
-On the other hand, negative values suggest they were less accurate. 
-The fitted lines represent the predicted change in the cognate advantage as proficiency increases. 
-The negative slope suggests that as proficiency increases, the relative benefit of cognate status for accuracy diminishes.
+Spanish proficiency was also an important predictor of relative cognate effects. 
+For lower proficiency speakers, both double and triple cognates provided an advantage in accuracy over non-cognates, but not a cumulative advantage in which triple cognates were recognized as words more accurately that double cognates. 
+On the other hand, as proficiency increases, the relative benefit of double cognates diminishes while triple cognates maintain a similar distance from non-cognates. 
+
+Figure \@ref(fig:accuracyindpro) visualizes these relationships with the percentage of accurate responses on the y-axis and the LexTALE proficiency Z-score on the x-axis.
+The points represent individual speakers in a specific word type while the lines are fit to all data of each word type.
+A positive slope for a line indicates an accuracy advantage for the corresponding word type relative.
+On the other hand, a negative slope suggests that answers were less accurate as proficiency increased.
+The similar positive slopes between non-cognates and triple cognates suggest that the advantage for accuracy does not meaningfully change as a function of proficiency, while the negative slope of double cognates shows both that its advantage over non-cognates diminishes with increasing proficiency, as does its difference from triple cognates. 
 
 ```{r accuracyindpro, fig.cap="Increase in accuracy as a function of proficiency and word type"}
 knitr::include_graphics(here("docs", "plots", "ind_acc_prof.png"))
@@ -66,56 +70,63 @@ acc_t <- flextable(acc_table, use_labels = FALSE) %>%
 acc_t
 ```
 
-The Bayesian model largely corroborated the descriptive effects.
-Overall, there was strong evidence for a general cognate effect in accuracy, and somewhat weaker evidence for a cumulative effect.
-Figure \@ref(fig:accmod) visualizes the posterior distribution for the accuracy model and Table 2 includes specific estimates of each model term. 
-In this model, the intercept was `r acc_table$Median[1]` and represents the log-odds of an accurate response in the reference condition (double cognates) when the adapted LexTALE scores (proficiency_z) and lexical frequency (frequency_z) are average.
-In practice, this corresponds to an estimated accuracy of `r round(plogis(acc_table$Median[1]), digits = 3)*100`% for a participant with average proficiency responding to a word of average lexical frequency.
-The effect for non-cognates was `r acc_table$Median[2]`, 95% HDI = `r acc_table$CI[2]`, pd = `r acc_table$pd[2]`, which corresponds to a lower predicted probability of a correct response (`r round(plogis(acc_table$Median[1] + acc_table$Median[2]), digits = 3)*100`%).
-The probability of direction was 1.00, signaling that virtually the entire posterior distribution is below zero, providing extremely strong evidence for a negative effect.
-Additionally, 0% of the posterior distribution fell within the ROPE, suggesting that none of the credible parameter values were practically equivalent to zero.
-For triple cognates, the median effect was `r acc_table$Median[3]`, 95% HDI = `r acc_table$CI[3]`, indicating that the most credible values of the effect were positive. 
-The effect was associated with a pd of `r acc_table$pd[3]`, indicating that approximately 98% of the posterior distribution supported a positive effect. 
-Additionally, only `r acc_table$ROPE_Percentage[3]*100`% of the posterior distribution fell within the ROPE, suggesting that most credible parameter values were not practically equivalent to zero. 
-Taken together, these results provide evidence that triple cognates were identified more accurately than double cognates, although the evidence was somewhat weaker than that observed for the non-cognate effect.
+The Bayesian model largely corroborated the descriptive effects. 
+Overall, there was strong evidence for a general cognate effect in accuracy and somewhat weaker evidence for a cumulative cognate effect. 
+Figure \@ref(fig:accmod) visualizes the posterior distributions for the accuracy model, and Table 2 includes specific estimates for each model term.
 
-Higher values for both continuous predictors, lexical frequency and proficiency, were associated with greater accuracy.
-For lexical frequency, the median estimate was `r acc_table$Median[4]`, 95% HDI = `r acc_table$CI[4]`, indicating that a one standard deviation increase in lexical frequency was associated with an increase of `r acc_table$Median[4]` in the log-odds of a correct response. 
-Holding all other predictors constant, predicted accuracy increases to around `r round(plogis(acc_table$Median[1] + acc_table$Median[4]), digits = 3)*100`% in words that were 1 standard deviation more frequent than average, while it dropped to `r round(plogis(acc_table$Median[1] - acc_table$Median[4]), digits = 3)*100`% for words that were one standard deviation less frequent than average. 
-Again, the pd (`r acc_table$pd[4]`) and ROPE percentage (`r acc_table$ROPE_Percentage[4]`%) provide strong evidence for the existence of a positive association between lexical frequency and accuracy. 
-Proficiency was also shown to be positively associated with accuracy; the estimate `r acc_table$Median[5]`, 95% HDI = `r acc_table$CI[5]` suggests that a one standard deviation increase in the adapted LexTALE score was associated with an increase of `r acc_table$Median[5]` in the log-odds of a correct response. 
-Predicted accuracy increases to around `r round(plogis(acc_table$Median[1] + acc_table$Median[4]), digits = 3)*100`% by participants who were 1 standard deviation more proficient than average, while it dropped to `r round(plogis(acc_table$Median[1] - acc_table$Median[5]), digits = 3)*100`% for participants that were one standard deviation less proficient than average. 
-Like frequency, the pd (`r acc_table$pd[5]`) and ROPE percentage (`r acc_table$ROPE_Percentage[5]`) provide compelling evidence that the effect is positive and not negligible. 
+In this model, the intercept was `r acc_table$Median[1]` and represents the log-odds of an accurate response in the reference condition (double cognates) when the LexTALE scores (proficiency_z) and lexical frequency (frequency_z) are at their respective means. 
+In practice, this corresponds to an estimated accuracy of `r round(plogis(acc_table$Median[1])*100, 1)`% for a participant with average proficiency responding to a double cognate of average lexical frequency.
+
+The effect for non-cognates was `r acc_table$Median[2]`, 95% HDI = `r acc_table$CI[2]`, pd = `r acc_table$pd[2]`, which corresponds to a lower predicted probability of a correct response (`r round(plogis(acc_table$Median[1] + acc_table$Median[2])*100, 1)`%). 
+The probability of direction was `r acc_table$pd[2]`, indicating that virtually the entire posterior distribution was below zero, providing extremely strong evidence for a negative effect. Additionally, `r acc_table$ROPE_Percentage[2]*100`% of the evaluated posterior distribution fell within the ROPE, suggesting that the effect was not practically equivalent to zero.
+
+For triple cognates, the median effect was `r acc_table$Median[3]`, 95% HDI = `r acc_table$CI[3]`, indicating that the most credible values of the effect were positive. 
+At average proficiency and lexical frequency, predicted accuracy for triple cognates was `r round(plogis(acc_table$Median[1] + acc_table$Median[3])*100, 1)`%. 
+The effect was associated with a pd of `r acc_table$pd[3]`, indicating that approximately `r acc_table$pd[3]*100`% of the posterior distribution supported a positive effect. 
+Additionally, only `r acc_table$ROPE_Percentage[3]*100`% of the evaluated posterior distribution fell within the ROPE, suggesting that most credible parameter values were not practically equivalent to zero. 
+Taken together, these results provide evidence that triple cognates were identified more accurately than double cognates at average proficiency, although the evidence was somewhat weaker than that observed for the non-cognate effect.
+
+Higher lexical frequency was associated with greater accuracy. 
+For lexical frequency, the median estimate was `r acc_table$Median[5]`, 95% HDI = `r acc_table$CI[5]`, indicating that a one standard deviation increase in lexical frequency was associated with an increase of `r acc_table$Median[5]` in the log-odds of a correct response.
+Holding all other predictors at their reference values, predicted accuracy increased to approximately `r round(plogis(acc_table$Median[1] + acc_table$Median[5])*100, 1)`% for words that were one standard deviation more frequent than average, while it dropped to `r round(plogis(acc_table$Median[1] - acc_table$Median[5])*100, 1)`% for words that were one standard deviation less frequent than average. 
+Again, the pd (`r acc_table$pd[5]`) and ROPE percentage (`r acc_table$ROPE_Percentage[5]*100`%) provide strong evidence for the existence of a positive and practically meaningful association between lexical frequency and accuracy.
+
+In contrast, the relationship between proficiency and accuracy depended on cognate type in that the general cumulative advantage of triple cognates was primarily driven by more proficiency participants. 
+For the reference condition (double cognates), the median estimate for proficiency was `r acc_table$Median[4]`, 95% HDI = `r acc_table$CI[4]`, suggesting a small negative association between proficiency and accuracy. 
+Predicted accuracy for double cognates was approximately `r round(plogis(acc_table$Median[1] + acc_table$Median[4])*100, 1)`% for participants who were one standard deviation more proficient than average, compared to `r round(plogis(acc_table$Median[1] - acc_table$Median[4])*100, 1)`% for participants who were one standard deviation less proficient than average. 
+However, the relatively low pd (`r acc_table$pd[4]`) and the substantial proportion of the evaluated posterior distribution falling within the ROPE (`r acc_table$ROPE_Percentage[4]*100`%) indicate that the evidence for a negative association was inconclusive.
+
+The interaction between non-cognate status and proficiency yielded a positive median estimate of `r acc_table$Median[6]`, 95% HDI = `r acc_table$CI[6]`, pd = `r acc_table$pd[6]`. 
+This suggests that the disadvantage observed for non-cognates relative to double cognates decreased as proficiency increased. 
+Although the majority of the evaluated posterior distribution fell outside the ROPE (`r acc_table$ROPE_Percentage[6]*100`% within the ROPE), the 95% HDI included zero, warranting some caution in interpreting this interaction.
+
+Stronger evidence was observed for the interaction between triple cognate status and proficiency, which yielded a median estimate of `r acc_table$Median[7]`, 95% HDI = `r acc_table$CI[7]`, pd = `r acc_table$pd[7]`. 
+Only `r acc_table$ROPE_Percentage[7]*100`% of the evaluated posterior distribution fell within the ROPE. 
+The positive interaction indicates that the accuracy advantage for triple cognates relative to double cognates increased as a function of proficiency. 
+Specifically, at average lexical frequency, predicted accuracy for triple cognates was approximately `r round(plogis(acc_table$Median[1] + acc_table$Median[3] - acc_table$Median[4] - acc_table$Median[7])*100, 1)`% for participants who were one standard deviation less proficient than average, compared to `r round(plogis(acc_table$Median[1] + acc_table$Median[3] + acc_table$Median[4] + acc_table$Median[7])*100, 1)`% for participants who were one standard deviation more proficient than average.
+Taken together, these results suggest that proficiency modulated the relative benefits of crosslinguistic lexical overlap. 
+While the advantage for double cognates relative to non-cognates tended to diminish with increasing proficiency, the additional advantage for triple cognates relative to double cognates increased with proficiency.
+
 
 ## Response time
 
 Like accuracy, the analysis of the response time data showed evidence of a general cognate facilitation effect. 
 Figure \@ref(fig:overt) shows the overall mean response times in milliseconds for each word type. 
 Non-cognate words were recognized as real words the slowest (mean response time `r round2(report_rt$mean_rt[2]*1000)`ms, sd = `r round2(report_rt$sd_log_rt[2]*1000)`), while both double (`r round2(report_rt$mean_rt[1]*1000)`ms, sd = `r round2(report_rt$sd_log_rt[1]*1000)`) and triple cognates were recognized faster `r round2(report_rt$mean_rt[3]*1000)`ms, sd = `r round2(report_rt$sd_log_rt[3]*1000)`.
-The difference in response time between double and triple cognates was quite small (d = .03).
-
-In the case of response time, individual differences were even more pronounced. 
-Figure \@ref(fig:indrt) shows individual effect sizes in three situations: going from double to triple cognates, non-cognates to double cognates, and non-cognates to triple cognates. 
-It was predicted that if there was a cumulative effect of cognate facilitation, the double-to-triple contrast would yield negative values. 
-However, many participants were faster (`r pos_neg_cumu$n[2]` of 35) for double cognates than triple cognates, while the remaining `r pos_neg_cumu$n[1]` participants showed the opposite pattern and processed triple cognates fastest.  
-The second facet shows the individual effects for non-cognates relative to double cognates.  
-In this instance, as expected, most participants (`r pos_neg_dub$n[1]`) were faster for double cognates than non-cognates, although `r pos_neg_dub$n[1]` individuals were not. 
-Similar proportions of participants were also faster at deciding that triple cognates were real words (`r pos_neg_trip$n[1]`).
-Taken together, these results suggest that while most individuals showed descriptive evidence of general cognate effects in response time, there was no strong evidence for a cumulative effect in which triple cognates were processed faster than double cognates. 
+The difference in response time between double and triple cognates was quite small (d = .1).
 
 Unlike accuracy, there was no descriptive evidence regarding a relationship between differences in response time and L3 proficiency. 
-Figure \@ref(fig:indrtprof) shows the individual effect sizes for non-cognates to double cognates, non-cognates to triple cognates, and the cumulative contrast (double cognate to triple cognates).
-A negative value in this case indicates that a specific participant was faster in the latter condition (e.g. a negative value for non-cognates to double cognates would show that the participant reacted faster on average to double cognates).
-The relatively flat slopes on the fitted lines in each case suggest that the magnitude of effects does not vary by proficiency level. 
+Figure \@ref(fig:indrtprof) illustrates the relationship between proficiency and mean log-transformed response times for each cognate type. 
+Each point represents an individual participant’s mean log-transformed response time within a given condition, while the regression lines illustrate the relationship between proficiency and response time, with shaded areas representing 95% confidence intervals.
+The similarity of the negative slopes of each word type suggests that, while proficiency generally decreases reaction time in lexical decisions, that the effect of proficiency does not depend on wheter a word's cognate status. 
 
 ```{r overt, fig.cap="Mean response time of each word type"}
 knitr::include_graphics(here("docs", "plots", "over_rt.png"))
 
 ```
 
-
-```{r indrt, fig.cap="Individual effects in response times"}
-knitr::include_graphics(here("docs", "plots", "ind_rt.png"))
+```{r indrtprof, fig.cap="Mean log response time as a function of proficiency and cognate type"}
+knitr::include_graphics(here("docs", "plots", "rt_prof.png"))
 
 ```
 
@@ -145,15 +156,36 @@ rt_t <- flextable(rt_table, use_labels = FALSE) %>%
 rt_t
 ```
 
-The Bayesian model largely corroborated the descriptive results for response time.
-Figure \@ref(fig:retmod) visualizes the posterior distribution of the Bayesian model while Table 3 provides additional details regarding the posterior shape and fit.
-The intercept term of this model (`r rt_table$Median[1]`) corresponds to the log response time of a double cognate of average frequency by a participant with average proficiency. 
-This value corresponds to `r round2(exp(rt_table$Median[1])*1000)` milliseconds. 
-The non-cognate model term is `r rt_table$Median[2]` `r rt_table$CI[2]` and indicates a slowdown relative to double cognates of about `r round2(abs(exp(rt_table$Median[1])*1000 - exp(rt_table$Median[2])*1000))` milliseconds. 
-Triple cognates were predicted to be processed slightly faster than double cognates (`r rt_table$Median[3]` `r rt_table$CI[3]`), but had both positive and negative plausible estimates in the posterior distribution, as well as a relatively low pd (`r rt_table$pd[3]`) and `r rt_table$ROPE_percentage[3]*100`% in the ROPE. 
-Lexical frequency was a strong predictor of response time.
-As with accuracy, the model term represents the change in response time associated with a one standard-deviation increase in frequency, predicting faster responses (`r rt_table$Median[4]` `r rt_table$CI[4]`) in more frequent words, corresponding to an estimated difference of `round2(abs(exp(rt_table$Median[1])*1000 - exp(rt_table$Median[4])*1000))` milliseconds.
-Finally, the adapted LexTALE score (proficiency) was associated with a slight speedup in processing, but this difference did not fall completely outside the ROPE (`r rt_table$Median[5]` `r rt_table$CI[5]`), rendering the effect inconclusive. 
-Taken together, the results of the model provide evidence for a general cognate effect after accounting for proficiency and lexical frequency.
-Importantly, the model does not support a cumulative effect in lexical decisions.
+The Bayesian model largely corroborated the descriptive results for response time. 
+Figure \@ref(fig:retmod) visualizes the posterior distributions of the Bayesian model, while Table 3 provides additional details regarding the posterior estimates and model convergence.
 
+The intercept term of this model (`r rt_table$Median[1]`) corresponds to the predicted log response time for a double cognate of average lexical frequency by a participant with average proficiency. Back-transforming this estimate yields a predicted response time of `r round2(exp(rt_table$Median[1])*1000)` milliseconds.
+
+The median estimate for the non-cognate condition was `r rt_table$Median[2]`, 95% HDI = `r rt_table$CI[2]`, indicating a slowdown relative to double cognates of approximately `r round2((exp(rt_table$Median[1] + rt_table$Median[2]) - exp(rt_table$Median[1]))*1000)` milliseconds at average proficiency and lexical frequency. 
+The high probability of direction (`r rt_table$pd[2]`) and the absence of posterior samples within the ROPE provide strong evidence for a general cognate facilitation effect in response time.
+
+Triple cognates were predicted to be processed slightly faster than double cognates (`r rt_table$Median[3]`, 95% HDI = `r rt_table$CI[3]`), corresponding to an estimated speedup of approximately `r round2((exp(rt_table$Median[1]) - exp(rt_table$Median[1] + rt_table$Median[3]))*1000)` milliseconds at average proficiency and lexical frequency. 
+However, the 95% HDI included both positive and negative parameter values, and the effect was associated with a relatively low pd (`r rt_table$pd[3]`). 
+Additionally, `r rt_table$ROPE_Percentage[3]*100`% of the evaluated posterior distribution fell within the ROPE. 
+Thus, although the estimated effect was consistent with cumulative cognate facilitation, the evidence for such an effect was inconclusive.
+
+As in the accuracy model, lexical frequency was a strong predictor of response time. 
+The median estimate (`r rt_table$Median[5]`, 95% HDI = `r rt_table$CI[5]`) represents the change in log response time associated with a one standard deviation increase in lexical frequency. 
+For double cognates at average proficiency, this corresponds to an estimated speedup of approximately `r round2((exp(rt_table$Median[1]) - exp(rt_table$Median[1] + rt_table$Median[5]))*1000)` milliseconds relative to a word of average frequency. 
+Both the pd (`r rt_table$pd[5]`) and the proportion of the evaluated posterior distribution falling within the ROPE (`r rt_table$ROPE_Percentage[5]*100`%) provide strong evidence for a practically meaningful facilitative effect of lexical frequency.
+
+Proficiency was also negatively associated with log response time in the reference condition (`r rt_table$Median[4]`, 95% HDI = `r rt_table$CI[4]`). 
+For double cognates of average lexical frequency, a one standard deviation increase in proficiency corresponded to an estimated speedup of approximately `r round2((exp(rt_table$Median[1]) - exp(rt_table$Median[1] + rt_table$Median[4]))*1000)` milliseconds. 
+Although some uncertainty remained regarding the magnitude of this effect, the relatively high pd (`r rt_table$pd[4]`) and the small proportion of the evaluated posterior distribution falling within the ROPE (`r rt_table$ROPE_Percentage[4]*100`%) suggest that greater proficiency was associated with faster lexical processing.
+
+Unlike in the accuracy model, there was comparatively little evidence that the relationship between proficiency and response time differed across cognate types. 
+The interaction between non-cognate status and proficiency yielded a median estimate of `r rt_table$Median[6]`, 95% HDI = `r rt_table$CI[6]`, pd = `r rt_table$pd[6]`, while the interaction between triple cognate status and proficiency yielded a median estimate of `r rt_table$Median[7]`, 95% HDI = `r rt_table$CI[7]`, pd = `r rt_table$pd[7]`. 
+Both estimates suggest a slightly less pronounced facilitative effect of proficiency relative to double cognates. H
+owever, both credible intervals included zero, and the probabilities of direction provided relatively weak evidence for positive interactions. 
+Additionally, `r rt_table$ROPE_Percentage[6]*100`% and `r rt_table$ROPE_Percentage[7]*100`% of the evaluated posterior distributions fell within the ROPE, respectively. 
+As a result, the results were inconclusive with respect to both the existence and practical absence of these interactions. 
+Nevertheless, the estimated proficiency slopes were relatively similar across the three conditions (`r rt_table$Median[4]` for double cognates, `r rt_table$Median[4] + rt_table$Median[6]` for non-cognates, and `r rt_table$Median[4] + rt_table$Median[7]` for triple cognates), suggesting a general tendency toward faster lexical processing with increasing proficiency regardless of cognate status.
+
+Taken together, the results of the model provide strong evidence for a general cognate facilitation effect in response time after accounting for proficiency and lexical frequency. 
+While the estimated difference between double and triple cognates was consistent with a cumulative cognate facilitation effect, the posterior distribution did not provide compelling evidence for either its existence or its practical absence. 
+Furthermore, although proficiency appeared to modulate cognate facilitation in the accuracy model, considerably weaker evidence for such moderation was observed in the response time model.

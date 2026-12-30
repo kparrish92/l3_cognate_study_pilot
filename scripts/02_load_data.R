@@ -24,6 +24,8 @@ p_data = read.csv(here("data", "tidy", "tidy_data.csv")) %>%
   mutate(proficiency_z = scale(lextale_score)[,1])
 
 
+
+
 rt_trials = p_data %>% 
   filter(type != "pseudoword") %>%
   filter(key_resp_lextale_trial.rt < 2) %>% 

@@ -27,7 +27,7 @@ knitr::opts_chunk$set(echo = FALSE,
 library(rempsyc)
 
 source(here::here('scripts', '00_libraries.R'))
-source(here::here('scripts', '04_manuscript_data.R'))
+source(here::here('scripts', '03_manuscript_data.R'))
 ```
 
 ```{r, child='./sections/01_abstract.Rmd'}

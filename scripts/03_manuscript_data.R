@@ -59,7 +59,7 @@ prof_lo = round(range(rt_trials$ps_lextale_score), digits = 1)[1]
 prof_hi = round(range(rt_trials$ps_lextale_score), digits = 1)[2]
 
 
-# Figure 1: Histogram of adapted lextale scores
+# Figure 1: Histogram of lextale scores
 rt_trials %>% 
   group_by(participant) %>% 
   summarise(mean_lextale = mean(lextale_score)) %>% 
@@ -67,7 +67,7 @@ rt_trials %>%
   geom_histogram(binwidth = 3.5, color = "black", fill = "orange3") + custom_theme() +
   xlab("Mean LexTALE")
 
-ggsave(here("docs", "plots", "apapted_lextale_hist.png"), dpi = 600)
+ggsave(here("docs", "plots", "lextale_hist.png"), dpi = 600)
 
 # Figure 2: Overall accuracy by word type
 
@@ -134,19 +134,24 @@ acc_prof_df = p_data %>% # create df for individual accuracy
 
 acc_prof_df[is.na(acc_prof_df)] <- 0 # replace NAs with 0s 
 
-
 acc_prof_df %>%   
+  filter(type != "pseudoword") %>%
   mutate(total = correct + incorrect) %>% 
-  mutate(pct_correct = (correct/total)*100) %>% 
-  select(participant, type, pct_correct, proficiency_z) %>% 
-  pivot_wider(names_from = type, values_from = pct_correct) %>% 
-  mutate(double = two_way_cognate - non_cognate) %>% 
-  mutate(triple = three_way_cognate - non_cognate) %>% 
-  select(participant, proficiency_z, double, triple) %>% 
-  pivot_longer(cols = `double`:`triple`, names_to = "comparison", values_to = "cfe") %>% 
-  ggplot(aes(x = proficiency_z, y = cfe, color = comparison, label = participant)) + geom_point(size = 2) + 
-  geom_smooth(method = "lm") + custom_theme() + ylab("Change in accuracy") + xlab("Proficiency (z)") 
-  
+  mutate(pct_correct = (correct / total) * 100) %>% 
+  ggplot(aes(x = proficiency_z, 
+             y = pct_correct, 
+             color = type, 
+             label = participant)) + 
+  geom_point(size = 2) + 
+  geom_smooth(method = "lm") + 
+  custom_theme() + 
+  ylab("Accuracy (%)") + 
+  xlab("Proficiency (z)") +
+  labs(color = "Cognate type") +
+  scale_color_discrete(
+    breaks = c("non_cognate", "two_way_cognate", "three_way_cognate"),
+    labels = c("Non-cognate", "Double cognate", "Triple cognate")
+  )
 
 ggsave(here("docs", "plots", "ind_acc_prof.png"), dpi = 600)
 
@@ -155,7 +160,7 @@ ggsave(here("docs", "plots", "ind_acc_prof.png"), dpi = 600)
 p_data$type = as.factor(p_data$type)
 p_data$type = relevel(p_data$type, ref = "two_way_cognate") # change reference level to two-way cognates
 
-accuracy_mod_b = brms::brm(is_correct ~ type + frequency_z + proficiency_z + (type | participant) + (1 | word), family =
+accuracy_mod_b = brms::brm(is_correct ~ type*proficiency_z + frequency_z + (type | participant) + (1 | word), family =
                              bernoulli(),
                            iter = 4000, data = p_data, file = here("data", "models", "accuracy_mod_z.rds"))
 
@@ -163,17 +168,29 @@ accuracy_mod_b = brms::brm(is_correct ~ type + frequency_z + proficiency_z + (ty
 # Figure 5: Posterior distribution of the accuracy model
 posterior <- as.matrix(accuracy_mod_b)
 
-mcmc_areas(accuracy_mod_b, 
-           pars = c("b_frequency_z", "b_proficiency_z", "b_typenon_cognate", "b_typethree_way_cognate", "Intercept"), 
-           prob = 0.8) + 
+mcmc_areas(
+  accuracy_mod_b,
+  pars = c(
+    "b_typethree_way_cognate:proficiency_z",
+    "b_typenon_cognate:proficiency_z",
+    "b_frequency_z",
+    "b_proficiency_z",
+    "b_typenon_cognate",
+    "b_typethree_way_cognate",
+    "Intercept"
+  ),
+  prob = 0.8
+) +
   custom_theme() +
   scale_y_discrete(labels = c(
     "Intercept" = "Intercept",
     "b_typethree_way_cognate" = "Triple Cognates",
     "b_typenon_cognate" = "Non-cognates",
     "b_frequency_z" = "Lexical Frequency (z)",
-    "b_proficiency_z" = "Proficiency (z)"
-  )) + 
+    "b_proficiency_z" = "Proficiency (z)",
+    "b_typenon_cognate:proficiency_z" = "Non-cognates × Proficiency",
+    "b_typethree_way_cognate:proficiency_z" = "Triple Cognates × Proficiency"
+  )) +
   annotate(
     "rect",
     xmin = -0.18,
@@ -221,7 +238,7 @@ report_rt = rt_trials %>%
 
 conditional_effects(l3_model_rt)
 
-
+describe_posterior(l3_model_rt)
 # Calculate individual desc effects 
 library(effsize)
 
@@ -292,23 +309,38 @@ pos_neg_trip = df_comb %>%
 
 # Figure 8: CFE in RTs by proficiency 
 
-df_comb %>%   
-  mutate(comparison = factor(
-    comparison,
-    levels = c("cumulative_d", "nc_to_dub", "nc_to_trip"),
-    labels = c("Double cognates to triple cognates", "Non-cognate to double cognates", "Non-cognate to triple cognates"))) %>% 
-  select(ppt, prof, comparison, d) %>% 
-  ggplot(aes(x = prof, y = d, color = comparison)) + geom_point(size = 2) + 
-  geom_smooth(method = "lm") + custom_theme() + ylab("Change in RT (d)") + xlab("Proficiency (z)") +
+rt_trials %>%
+  filter(type %in% c(
+    "non_cognate",
+    "two_way_cognate",
+    "three_way_cognate"
+  )) %>%
+  filter(is_correct == 1) %>%
+  group_by(participant, proficiency_z, type) %>%
+  summarise(mean_log_rt = mean(log_rt, na.rm = TRUE),
+            .groups = "drop") %>%
+  ggplot(aes(x = proficiency_z, 
+             y = mean_log_rt, 
+             color = type,
+             label = participant)) +
+  geom_point(size = 2) +
+  geom_smooth(method = "lm") +
+  custom_theme() +
+  ylab("Mean log RT") +
+  xlab("Proficiency (z)") +
+  labs(color = "Cognate type") +
   guides(color = guide_legend(nrow = 3, byrow = TRUE))
 
 ggsave(here("docs", "plots", "rt_prof.png"), dpi = 600)
 
 
 # Figure 9: Posterior distribution of the RT model
+# Figure 9: Posterior distribution of the RT model
 mcmc_areas(
   l3_model_rt,
   pars = c(
+    "b_typethree_way_cognate:proficiency_z",
+    "b_typenon_cognate:proficiency_z",
     "b_frequency_z",
     "b_proficiency_z",
     "b_typenon_cognate",
@@ -323,8 +355,10 @@ mcmc_areas(
     "b_typethree_way_cognate" = "Triple Cognates",
     "b_typenon_cognate" = "Non-cognates",
     "b_frequency_z" = "Lexical Frequency (z)",
-    "b_proficiency_z" = "Proficiency (z)"
-  )) + 
+    "b_proficiency_z" = "Proficiency (z)",
+    "b_typenon_cognate:proficiency_z" = "Non-cognates × Proficiency",
+    "b_typethree_way_cognate:proficiency_z" = "Triple Cognates × Proficiency"
+  )) +
   annotate(
     "rect",
     xmin = -0.0065,

@@ -2,10 +2,7 @@
 
 ## Participants
 
-A total of `r length(unique(rt_trials$participant)) + length(ppts_remove)` participants completed the study. 
-A total of nine participants were recruited from Hispanic Linguistics courses at a public university in Frankfurt, Germany.
-They received extra credit for their participation in the study.
-The remaining 35 participants were recruited using Prolific (www.prolific.com) and received monetary compensation for their participation.
+A total of `r length(unique(rt_trials$participant)) + length(ppts_remove)` participants were recruited using Prolific (www.prolific.com) and received monetary compensation for their participation.
 The data of `r length(ppts_remove)` participants were removed from the final data set due to low accuracy rates in at least one condition (less than 10 out of 24 correct in the cognate conditions).
 As a result, the final data set contained `r length(unique(rt_trials$participant))` participants (64% female; 36% male). 
 
@@ -120,22 +117,20 @@ ft <- autofit(ft)
 ft
 ```
 
-### Proficiency Measure: adapted LexTALE
+### Proficiency Measure: LexTALE
 
-In addition to self-rated proficiency, participants' accuracy on the experimental lexical decision task was used as an additional proficiency measure. 
-Specifically, we considered the pseudoword and non-cognate trials as an adapted version of the LexTALE [@lemhofer_broersma_2012; @izura_etal_2014].
-The item set was constructed to include real words with a broad range of frequencies in order to capture lexical knowledge across proficiency levels. 
-Cognates were excluded from the item pool to minimize the possibility that participants could rely on cross-linguistic form overlap rather than target-language lexical knowledge.
-As a result of these design choices, the trials from the experimental task used to calculate a proficiency score contained 48 real words and 96 pseudowords.
-Scores were calculated using a similar scoring system to that of the original LexTALE to avoid a yes/no bias and to account for the unequal proportion of real words and pseudowords in the included data. 
-Specifically, the following formula was used: (number of real words correct/48 x 100 + number of pseudowords correct/98 x 100)/2.
+In addition to self-rated proficiency, participants completed the Spanish LexTALE [@lemhofer_broersma_2012; @izura_etal_2014].
+The LexTALE is a lexical decision task designed to measure vocubulary size as a proxy for general proficiency. 
+The task contains 90 items, including 60 real words and 30 pseudowords. 
+To avoid a yes/no bias and to account for the unequal proportion of real words and pseudowords in the included data, the following formula was used for scoring: (number of real words correct/60 x 100 + number of pseudowords correct/30 x 100)/2.
 The results yielded a score from 0 to 100, in which a score of 50 would represent saying either "yes" or "no" to all trials.
-Figure \@ref(fig:profplot) in the appendix shows the distribution of adapted LexTALE scores.
+Figure \@ref(fig:profplot) in the appendix shows the distribution of LexTALE scores.
 The scores ranged from `r prof_lo` to `r prof_hi` with a mean of `r prof_mean` (sd = `r prof_sd`).
 
 ## Data Analysis
 
 ### Analysis justification
+Both accuracy and reaction time data were analyzed using Bayesian multilevel models. 
 A Bayesian approach was chosen for two primary reasons. 
 First, Bayesian models allow for a more gradient analysis than the often used frequentist p-value, in which it is more typical to take a binary, all-or-nothing approach (e.g. there either is or is not evidence for a difference between conditions).
 Additionally, frequentist models test against the null hypothesis, but are unable to provide direct evidence that the null hypothesis is true.
@@ -156,7 +151,8 @@ The data were analyzed using two Bayesian multilevel regression models for accur
 Both models were fit using the brms package in R [@burkner2017brms] and estimated with Markov chain Monte Carlo sampling using 4 chains, each with 4000 iterations, including 2000 warm-up iterations. 
 Model convergence was evaluated using effective sample sizes and R-hat values. 
 All regression coefficients were assigned Student's t(3, 0, 2.5) priors, while the residual standard deviation was assigned a half-Student's t(3, 0, 2.5) prior.
-The accuracy model was a multilevel Bayesian logistic regression model that predicted the log-odds of a correct trial (coded as 1 or 0) as a function of the fixed effect predictors word type (3 levels: non-cognate, two-way cognate, three-way cognate; reference level two-way cognates), lexical frequency (z-scored log frequency), and proficiency (z-scored adapted LexTALE score).
+The accuracy model was a multilevel Bayesian logistic regression model that predicted the log-odds of a correct trial (coded as 1 or 0) as a function of the fixed effect predictors word type (3 levels: non-cognate, two-way cognate, three-way cognate; reference level two-way cognates), lexical frequency (z-scored log frequency), and proficiency (z-scored LexTALE score).
+Additionally, the interaction between word type and proficiency were included to determine whether the impact of proficiency on accuracy depended upon whether a word was a cognate or non-cognate.
 The random-effects structure included a random slope for each participant and a random intercept for word (stimulus).
 The ROPE was set to +/-0.18 in log-odds, proportional to a negligible effect size of Cohen's d = .1 [@plonsky2014big].
 The response-time model predicted the log response time of correct responses as a function of the same predictors and random effect structure.
