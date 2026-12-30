@@ -38,7 +38,7 @@ A positive slope for a line indicates an accuracy advantage for the correspondin
 On the other hand, a negative slope suggests that answers were less accurate as proficiency increased.
 The similar positive slopes between non-cognates and triple cognates suggest that the advantage for accuracy does not meaningfully change as a function of proficiency, while the negative slope of double cognates shows both that its advantage over non-cognates diminishes with increasing proficiency, as does its difference from triple cognates. 
 
-```{r accuracyindpro, fig.cap="Increase in accuracy as a function of proficiency and word type"}
+```{r accuracyindpro, echo=FALSE, warning=FALSE, message=FALSE, fig.width=6.5, fig.height=4.5, dpi=300, out.width="100%", fig.cap="Accuracy as a function of lexical proficiency and cognate type."}
 knitr::include_graphics(here("docs", "plots", "ind_acc_prof.png"))
 ```
 

@@ -59,17 +59,9 @@ prof_lo = round(range(rt_trials$ps_lextale_score), digits = 1)[1]
 prof_hi = round(range(rt_trials$ps_lextale_score), digits = 1)[2]
 
 
-# Figure 1: Histogram of lextale scores
-rt_trials %>% 
-  group_by(participant) %>% 
-  summarise(mean_lextale = mean(lextale_score)) %>% 
-  ggplot(aes(x = mean_lextale)) + 
-  geom_histogram(binwidth = 3.5, color = "black", fill = "orange3") + custom_theme() +
-  xlab("Mean LexTALE")
+# Figure 1: Overall accuracy by word type
 
-ggsave(here("docs", "plots", "lextale_hist.png"), dpi = 600)
 
-# Figure 2: Overall accuracy by word type
 
 totals_n = p_data %>% # create df for overall accuracy
   group_by(type, is_correct) %>% 
@@ -92,10 +84,9 @@ totals_n %>%
   ggplot(aes(x = type, y = pct_correct)) + geom_col(color = "black", fill = "seagreen4") + ylim(0,100) + custom_theme() + xlab("") +
   ylab("Overall percentage of correct trials")
 
-
 ggsave(here("docs", "plots", "overall_acc.png"), dpi = 600)
 
-# Figure 3: Individual accuracy by word type
+# Figure 2: Individual accuracy by word type
 
 ind_data = p_data %>% # create df for individual accuracy
   group_by(participant, type, is_correct) %>% 
@@ -120,7 +111,7 @@ neat_ind_data %>%
 ggsave(here("docs", "plots", "ind_acc.png"), dpi = 600)
 
 
-# Figure 4: increase in pct accuracy by cognate type
+# Figure 3: increase in pct accuracy by cognate type
 
 ## Positive is an increase in accuracy, negative is decrease in accuracy for cognates
 ## negative slope shows lower effect of accuracy on correct answers as prof. increases
@@ -140,8 +131,7 @@ acc_prof_df %>%
   mutate(pct_correct = (correct / total) * 100) %>% 
   ggplot(aes(x = proficiency_z, 
              y = pct_correct, 
-             color = type, 
-             label = participant)) + 
+             color = type)) + 
   geom_point(size = 2) + 
   geom_smooth(method = "lm") + 
   custom_theme() + 
@@ -151,7 +141,8 @@ acc_prof_df %>%
   scale_color_discrete(
     breaks = c("non_cognate", "two_way_cognate", "three_way_cognate"),
     labels = c("Non-cognate", "Double cognate", "Triple cognate")
-  )
+  ) + labs(color = NULL) +
+  theme(legend.text = element_text(size = 9))
 
 ggsave(here("docs", "plots", "ind_acc_prof.png"), dpi = 600)
 
@@ -164,8 +155,68 @@ accuracy_mod_b = brms::brm(is_correct ~ type*proficiency_z + frequency_z + (type
                              bernoulli(),
                            iter = 4000, data = p_data, file = here("data", "models", "accuracy_mod_z.rds"))
 
+ggsave(here("docs", "plots", "acc_mod.png"), dpi = 600)
 
-# Figure 5: Posterior distribution of the accuracy model
+# Fit reaction time model
+l3_model_rt = brms::brm(log_rt ~ type*proficiency_z + frequency_z + (type | participant) + (1 | word),
+                           iter = 4000, data = rt_trials, file = here("data", "models", "rt_mod_z3.rds"))
+
+
+# Figure 4: Overall reaction times
+
+rt_trials %>% 
+  group_by(type) %>% 
+  summarise(mean_rt = mean(key_resp_lextale_trial.rt), 
+            sd_log_rt = sd(key_resp_lextale_trial.rt),
+            n = n()) %>% 
+  mutate(me = 1.96*sd_log_rt/sqrt(n)) %>% 
+  mutate(type = factor(
+    type,
+    levels = c("non_cognate", "two_way_cognate", "three_way_cognate"),
+    labels = c("Non-cognate", "Double cognate", "Triple cognate")
+  )) %>% 
+  ggplot(aes(x = type, y = mean_rt, ymax = mean_rt + me, ymin = mean_rt - me)) +
+  geom_col(color = "black", fill = "steelblue2") +
+  ylab("Mean Reaction time (ms)") +
+  geom_pointrange() + custom_theme() + ylim(0,1)
+
+ggsave(here("docs", "plots", "over_rt.png"), dpi = 600)
+
+report_rt = rt_trials %>% 
+  group_by(type) %>% 
+  summarise(mean_rt = mean(key_resp_lextale_trial.rt), 
+            sd_log_rt = sd(key_resp_lextale_trial.rt),
+            n = n())
+
+
+
+# Figure 5: CFE in RTs by proficiency 
+
+rt_trials %>%
+  filter(type %in% c(
+    "non_cognate",
+    "two_way_cognate",
+    "three_way_cognate"
+  )) %>%
+  filter(is_correct == 1) %>%
+  group_by(participant, proficiency_z, type) %>%
+  summarise(mean_log_rt = mean(log_rt, na.rm = TRUE),
+            .groups = "drop") %>%
+  ggplot(aes(x = proficiency_z, 
+             y = mean_log_rt, 
+             color = type,
+             label = participant)) +
+  geom_point(size = 2) +
+  geom_smooth(method = "lm") +
+  custom_theme() +
+  ylab("Mean log RT") +
+  xlab("Proficiency (z)") +
+  labs(color = "Cognate type") +
+  guides(color = guide_legend(nrow = 3, byrow = TRUE))
+
+ggsave(here("docs", "plots", "rt_prof.png"), dpi = 600)
+
+# Figure 6: Posterior distribution of the accuracy model
 posterior <- as.matrix(accuracy_mod_b)
 
 mcmc_areas(
@@ -201,141 +252,7 @@ mcmc_areas(
     fill = "grey70"
   )
 
-describe_posterior(accuracy_mod_b)
-
-ggsave(here("docs", "plots", "acc_mod.png"), dpi = 600)
-
-# Fit reaction time model
-l3_model_rt = brms::brm(log_rt ~ type*proficiency_z + frequency_z + (type | participant) + (1 | word),
-                           iter = 4000, data = rt_trials, file = here("data", "models", "rt_mod_z3.rds"))
-
-
-# Figure 6: Overall reaction times
-
-rt_trials %>% 
-  group_by(type) %>% 
-  summarise(mean_rt = mean(key_resp_lextale_trial.rt), 
-            sd_log_rt = sd(key_resp_lextale_trial.rt),
-            n = n()) %>% 
-  mutate(me = 1.96*sd_log_rt/sqrt(n)) %>% 
-  mutate(type = factor(
-    type,
-    levels = c("non_cognate", "two_way_cognate", "three_way_cognate"),
-    labels = c("Non-cognate", "Double cognate", "Triple cognate")
-  )) %>% 
-  ggplot(aes(x = type, y = mean_rt, ymax = mean_rt + me, ymin = mean_rt - me)) +
-  geom_col(color = "black", fill = "steelblue2") +
-  ylab("Mean Reaction time (ms)") +
-  geom_pointrange() + custom_theme() + ylim(0,1)
-
-ggsave(here("docs", "plots", "over_rt.png"), dpi = 600)
-
-report_rt = rt_trials %>% 
-  group_by(type) %>% 
-  summarise(mean_rt = mean(key_resp_lextale_trial.rt), 
-            sd_log_rt = sd(key_resp_lextale_trial.rt),
-            n = n())
-
-conditional_effects(l3_model_rt)
-
-describe_posterior(l3_model_rt)
-# Calculate individual desc effects 
-library(effsize)
-
-ppts = unique(rt_trials$participant)
-df_c = list()
-
-for (i in 1:length(ppts)) {
-this_df = rt_trials %>% 
-  filter(participant == ppts[i]) %>% 
-  select(participant, type, key_resp_lextale_trial.rt)
-  
-this_prof = rt_trials %>% 
-  filter(participant == ppts[i])
-
-  ncdf = this_df %>% filter(type == "non_cognate")
-  dobuledf = this_df %>% filter(type == "two_way_cognate")
-  tripledf =  this_df %>% filter(type == "three_way_cognate")
-  
-  nc_to_dub = as.numeric(cohen.d(dobuledf$key_resp_lextale_trial.rt, ncdf$key_resp_lextale_trial.rt)[["estimate"]]) # going from nc to double  
-  nc_to_trip = as.numeric(cohen.d(tripledf$key_resp_lextale_trial.rt, ncdf$key_resp_lextale_trial.rt)[["estimate"]]) # going from nc to triple
-  cumulative_d = as.numeric(cohen.d(tripledf$key_resp_lextale_trial.rt, dobuledf$key_resp_lextale_trial.rt)[["estimate"]]) # going from double to triple
-  
-  df_c[[i]] = data.frame(nc_to_dub = nc_to_dub, nc_to_trip = nc_to_trip, cumulative_d = cumulative_d, ppt = ppts[i], prof = this_prof$proficiency_z[1])
-  
-}
-
-df_comb = do.call(rbind, df_c) %>% 
-  pivot_longer(cols = c(1:3), names_to = "comparison", values_to = "d") %>% 
-  mutate(is_pos = ifelse(d > 0, "ps","ng"))
-
-# Figure 7: Individual effects in RT
-df_comb %>% 
-  ggplot(aes(x = d, fill = is_pos, group = is_pos)) + geom_histogram(binwidth = 0.1, breaks = seq(from = -1, to = 1, by = 0.1),
-                                                                     color = "black", center = 0) +
-  facet_wrap(
-    ~comparison,
-    ncol = 1,
-    labeller = labeller(
-      comparison = c(
-        "cumulative_d" = "Double cognates to triple cognates",
-        "nc_to_dub" = "Non-cognate to double cognates",
-        "nc_to_trip" = "Non-cognate to triple cognates"
-      )
-    )
-  ) +
-  scale_fill_discrete(palette  = c("seagreen3", "purple4")) +
-  scale_x_continuous(breaks = seq(from = -1, to = 1, by = 0.1)) +
-  custom_theme()+ theme(legend.position = "none") + theme(axis.text.x = element_text(colour = "black", size = 8))
-
-ggsave(here("docs", "plots", "ind_rt.png"), dpi = 600)
-
-pos_neg_cumu = df_comb %>% 
-  filter(comparison == "cumulative_d") %>% 
-  group_by(is_pos) %>% 
-  summarise(n = n())
-
-pos_neg_dub = df_comb %>% 
-  filter(comparison == "nc_to_dub") %>% 
-  group_by(is_pos) %>% 
-  summarise(n = n())
-
-
-pos_neg_trip = df_comb %>% 
-  filter(comparison == "nc_to_trip") %>% 
-  group_by(is_pos) %>% 
-  summarise(n = n())
-
-
-# Figure 8: CFE in RTs by proficiency 
-
-rt_trials %>%
-  filter(type %in% c(
-    "non_cognate",
-    "two_way_cognate",
-    "three_way_cognate"
-  )) %>%
-  filter(is_correct == 1) %>%
-  group_by(participant, proficiency_z, type) %>%
-  summarise(mean_log_rt = mean(log_rt, na.rm = TRUE),
-            .groups = "drop") %>%
-  ggplot(aes(x = proficiency_z, 
-             y = mean_log_rt, 
-             color = type,
-             label = participant)) +
-  geom_point(size = 2) +
-  geom_smooth(method = "lm") +
-  custom_theme() +
-  ylab("Mean log RT") +
-  xlab("Proficiency (z)") +
-  labs(color = "Cognate type") +
-  guides(color = guide_legend(nrow = 3, byrow = TRUE))
-
-ggsave(here("docs", "plots", "rt_prof.png"), dpi = 600)
-
-
-# Figure 9: Posterior distribution of the RT model
-# Figure 9: Posterior distribution of the RT model
+# Figure 7: Posterior distribution of the RT model
 mcmc_areas(
   l3_model_rt,
   pars = c(
@@ -368,8 +285,6 @@ mcmc_areas(
     alpha = 0.15,
     fill = "grey70"
   )
-
-describe_posterior(l3_model_rt, rope_range = c(-0.0065, 0.0065)) # ~ +/- 5ms
 
 ggsave(here("docs", "plots", "rt_mod.png"), dpi = 600)
 
