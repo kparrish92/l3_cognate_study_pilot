@@ -10,10 +10,6 @@ A trial was considered too fast or too slow when the response time was below 500
 
 ## Accuracy
 
-<!--- update models here + dicuss interactions --->
-
-<!--- add the sds using the interaction terms from the model --->
-
 ```{r accuracy, fig.cap="Percentage of correct responses by word type"}
 knitr::include_graphics(here("docs", "plots", "overall_acc.png"))
 ```
@@ -47,26 +43,92 @@ knitr::include_graphics(here("docs", "plots", "ind_acc_prof.png"))
 ```
 
 ```{r}
-acc_table = describe_posterior(accuracy_mod_b) %>% 
+acc_table <- describe_posterior(accuracy_mod_b) %>% 
   mutate(across(where(is.numeric), ~ round(.x, 2))) %>% 
   mutate(CI = paste0("[", CI_low, ", ", CI_high, "]")) %>% 
   mutate(ROPE = paste0("[", ROPE_low, ", ", ROPE_high, "]")) %>% 
   select(Parameter, Median, CI, pd, ROPE, ROPE_Percentage, Rhat, ESS)
 
 
+acc_t <- acc_table %>%
+  mutate(
+    Parameter = dplyr::recode(
+      as.character(Parameter),
+      "b_Intercept" = "Intercept",
+      "b_typenon_cognate" = "Non-cognates",
+      "b_typethree_way_cognate" = "Triple cognates",
+      "b_proficiency_z" = "Proficiency",
+      "b_frequency_z" = "Frequency",
+      "b_typenon_cognate:proficiency_z" = "Non-cog. × Prof.",
+      "b_typethree_way_cognate:proficiency_z" = "Triple × Prof."
+    ),
+    ROPE_Percentage = ROPE_Percentage * 100
+  ) %>%
 
-acc_t <- flextable(acc_table, use_labels = FALSE) %>% 
-  set_caption(caption = "Posterior Distribution of the Accuracy Model") %>% 
-  font(fontname = "Times New Roman", part = "all") %>% 
-  theme_booktabs() %>% 
-  align(align = "center", part = "all") %>% 
-  align(j = 1, align = "left", part = "body") %>% 
-  set_header_labels(
-  CI = "95% CI",
-  ROPE_Percentage = "% in ROPE"
-) %>% 
-  autofit()
-  
+  flextable::flextable(use_labels = FALSE) %>%
+
+  flextable::set_caption(
+    caption = "Posterior Distribution of the Accuracy Model"
+  ) %>%
+
+  # APA-style borders
+  flextable::border_remove() %>%
+  flextable::hline_top(
+    part = "header",
+    border = officer::fp_border(width = 1)
+  ) %>%
+  flextable::hline_bottom(
+    part = "header",
+    border = officer::fp_border(width = 1)
+  ) %>%
+  flextable::hline_bottom(
+    part = "body",
+    border = officer::fp_border(width = 1)
+  ) %>%
+
+  # Alignment
+  flextable::align(
+    align = "center",
+    part = "all"
+  ) %>%
+  flextable::align(
+    j = 1,
+    align = "left",
+    part = "body"
+  ) %>%
+
+  # Column headings
+  flextable::set_header_labels(
+    CI = "95% HDI",
+    ROPE_Percentage = "% in ROPE"
+  ) %>%
+
+  # Font
+  flextable::font(
+    fontname = "Times New Roman",
+    part = "all"
+  ) %>%
+  flextable::fontsize(
+    size = 10,
+    part = "all"
+  ) %>%
+
+  # Spacing
+  flextable::padding(
+    padding.top = 3,
+    padding.bottom = 3,
+    padding.left = 2,
+    padding.right = 2,
+    part = "all"
+  ) %>%
+
+  # Dimensions
+  flextable::autofit(add_w = 0.02) %>%
+  flextable::set_table_properties(
+    layout = "autofit",
+    width = 1
+  )
+
 acc_t
 ```
 
@@ -133,26 +195,95 @@ knitr::include_graphics(here("docs", "plots", "rt_prof.png"))
 
 
 ```{r}
-rt_table = describe_posterior(l3_model_rt, rope_range = c(-0.0065, 0.0065)) %>% 
+rt_table <- describe_posterior(
+  l3_model_rt,
+  rope_range = c(-0.0065, 0.0065)
+) %>% 
   mutate(across(where(is.numeric), ~ round(.x, 2))) %>% 
   mutate(CI = paste0("[", CI_low, ", ", CI_high, "]")) %>% 
-  mutate(ROPE = paste0("[", ROPE_low, ", ", ROPE_high, "]")) %>% 
+  mutate(ROPE = "[-0.0065, 0.0065]") %>% 
   select(Parameter, Median, CI, pd, ROPE, ROPE_Percentage, Rhat, ESS)
 
 
+rt_t <- rt_table %>%
+  mutate(
+    Parameter = dplyr::recode(
+      as.character(Parameter),
+      "b_Intercept" = "Intercept",
+      "b_typenon_cognate" = "Non-cognates",
+      "b_typethree_way_cognate" = "Triple cognates",
+      "b_proficiency_z" = "Proficiency",
+      "b_frequency_z" = "Frequency",
+      "b_typenon_cognate:proficiency_z" = "Non-cog. × Prof.",
+      "b_typethree_way_cognate:proficiency_z" = "Triple × Prof."
+    ),
+    ROPE_Percentage = ROPE_Percentage * 100
+  ) %>%
 
-rt_t <- flextable(rt_table, use_labels = FALSE) %>% 
-  set_caption(caption = "Posterior Distribution of the Response Time Model") %>% 
-  font(fontname = "Times New Roman", part = "all") %>% 
-  theme_booktabs() %>% 
-  align(align = "center", part = "all") %>% 
-  align(j = 1, align = "left", part = "body") %>% 
-  set_header_labels(
-  CI = "95% CI",
-  ROPE_Percentage = "% in ROPE"
-) %>% 
-  autofit()
-  
+  flextable::flextable(use_labels = FALSE) %>%
+
+  flextable::set_caption(
+    caption = "Posterior Distribution of the Response Time Model"
+  ) %>%
+
+  # APA-style borders
+  flextable::border_remove() %>%
+  flextable::hline_top(
+    part = "header",
+    border = officer::fp_border(width = 1)
+  ) %>%
+  flextable::hline_bottom(
+    part = "header",
+    border = officer::fp_border(width = 1)
+  ) %>%
+  flextable::hline_bottom(
+    part = "body",
+    border = officer::fp_border(width = 1)
+  ) %>%
+
+  # Alignment
+  flextable::align(
+    align = "center",
+    part = "all"
+  ) %>%
+  flextable::align(
+    j = 1,
+    align = "left",
+    part = "body"
+  ) %>%
+
+  # Column headings
+  flextable::set_header_labels(
+    CI = "95% HDI",
+    ROPE_Percentage = "% in ROPE"
+  ) %>%
+
+  # Font
+  flextable::font(
+    fontname = "Times New Roman",
+    part = "all"
+  ) %>%
+  flextable::fontsize(
+    size = 10,
+    part = "all"
+  ) %>%
+
+  # Spacing
+  flextable::padding(
+    padding.top = 3,
+    padding.bottom = 3,
+    padding.left = 2,
+    padding.right = 2,
+    part = "all"
+  ) %>%
+
+  # Dimensions
+  flextable::autofit(add_w = 0.02) %>%
+  flextable::set_table_properties(
+    layout = "autofit",
+    width = 1
+  )
+
 rt_t
 ```
 
